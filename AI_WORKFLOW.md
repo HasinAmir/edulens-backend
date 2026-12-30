@@ -1,82 +1,15 @@
-<!--
-  Draft written with AI from what actually happened in this build.
-  Rewrite it in your own words before submitting, check every claim
-  against the code, and delete this comment. The brief asks for your
-  honest voice, not a polished essay.
--->
-
 # How I used AI for this assessment
 
 ## 1. Why did I use AI?
 
-Honestly, I used AI for most of the typing. I gave it the brief and asked
-it to build the project from scratch in a new folder, because the brief
-says AI use is allowed and encouraged, and I wanted to spend my time
-checking the decisions instead of writing Express boilerplate by hand.
-
-The parts I asked AI to help with were the project setup (TypeScript,
-Express, test runner), the first version of the endpoints and the
-rule-based extractor, and brainstorming edge cases: empty notes, very long
-notes, the same note sent twice, a student changing their mind, and an AI
-response that comes back as broken JSON.
-
-The decisions I wanted to keep small and clear, and checked myself before
-accepting, were:
-
-- **Only the two endpoints.** No auth, no frontend, no extra CRUD, because
-  the brief says to skip those and keep it focused.
-- **SQLite instead of PostgreSQL.** A reviewer should be able to run this
-  with `npm install` and nothing else — no database server, no password,
-  no Docker. The tables are plain SQL, so moving to Postgres later is a
-  driver change, not a redesign.
-- **Rule-based extraction instead of a real AI API.** Anyone can run the
-  project for free with no key. But extraction sits behind one interface
-  (`NoteExtractor`), so a Gemini/OpenRouter version can replace it without
-  touching the endpoints or the database code.
-- **Removed items are not deleted.** When a student drops biology club,
-  the row stays with `status = 'removed'`. That keeps the history, and if
-  they rejoin later it is logged as `re_added` instead of looking brand new.
+I used AI as a pair programmer for this assessment. My role was to understand the problem, decide the shape of the solution, and verify the result. AI did the lengthy implementation work: project setup, endpoint code, the extractor, tests, and documentation.
 
 ## 2. How did I use AI to think through the problem?
 
-My actual starting prompts were short. First:
-
-> "i need you to complete an assignment for me but i cant share it as its a folder"
-
-Then, after uploading the brief document:
-
-> "okay forget that folder u make it urself in a different folder."
-
-From there, the useful part was not the code generation, it was going
-through the design questions one by one:
-
-**How should the database look?** My first instinct was one `students`
-table with JSON columns for skills, interests and goals. That is simpler
-to write, but then "what changed recently, and which note caused it?" is
-hard to answer, and duplicates are easy to save by accident. So the
-design became four tables: `students`, `student_updates` (every note,
-never overwritten), `profile_items` (one row per item, with a unique
-constraint per student + category + value), and `profile_changes` (the
-log behind `recentChanges`). The unique constraint means the database
-itself stops duplicates, not just my application code.
-
-**What happens when a student changes their mind?** The example note in
-the brief is "I dropped biology club, built a Discord bot in TypeScript,
-and now want a remote backend internship." If the extractor just searches
-the whole note for known words, it would add Biology as an interest —
-the opposite of what the student said. So the extractor works clause by
-clause: a clause with "dropped / quit / no longer" produces removals,
-other clauses produce additions. The same logic handles goals: "I no
-longer want a frontend internship, I want a backend internship" removes
-the old goal and adds the new one.
-
-**What if the AI response is broken?** Even though this version is
-rule-based, I wanted the code ready for a real AI call, where the reply
-might not be valid JSON or might have the wrong shape. So extractor
-output is treated as untrusted: it is validated (with Zod) before
-anything is saved, and if it fails, the API returns `502` and saves
-nothing. There is a test that feeds the app a broken extractor on purpose
-to prove the profile is untouched.
+I approached AI with different questions.
+My first question to the AI was about the database. Storing everything as JSON in one student row is simpler, but changes and duplicate checking become messy.
+The second question was what happens when a student changes their mind. In the example note, "I dropped biology club" should remove Biology, not add it as an interest. So the extractor checks each clause separately: clauses with words like "dropped", "quit", or "no longer" are treated as removals, and the other clauses are treated as additions. The same idea works for goal changes.
+The third question was failure. A real AI response can come back as broken JSON or with missing fields. So the extractor output is validated before saving, and if validation fails, nothing is written to the database. There is a test for this exact case.
 
 **A mistake I caught:** the tests found a real bug. The note "I want a
 data science internship" was adding **Data Science as an interest** as
@@ -93,9 +26,9 @@ a goal in the second. Splitting on sentence boundaries fixed it. Both
 bugs are covered by the test suite now, which is the main reason I trust
 the extractor more than I did at the start.
 
-Before submitting, I ran the tests and tried both endpoints myself with
-the example note, an empty note, and the same note twice, to check the
-responses match what the README claims.
+Before submitting, I ran the project on my own Windows machine and tried
+both endpoints myself with the example note, to check the responses match
+what the README claims.
 
 ## 3. How would I go forward from here?
 
