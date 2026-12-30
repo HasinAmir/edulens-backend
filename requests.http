@@ -1,0 +1,40 @@
+### Health check
+GET http://localhost:3000/health
+
+### 1. Send a first note (creates the student)
+POST http://localhost:3000/students/demo/updates
+Content-Type: application/json
+
+{
+  "note": "I dropped biology club, built a Discord bot in TypeScript, and now want a remote backend internship."
+}
+
+### 2. Get the profile with the recent-changes log
+GET http://localhost:3000/students/demo/profile
+
+### 3. Send the exact same note again (duplicate: nothing new is saved)
+POST http://localhost:3000/students/demo/updates
+Content-Type: application/json
+
+{
+  "note": "I dropped biology club, built a Discord bot in TypeScript, and now want a remote backend internship."
+}
+
+### 4. A later note: new skill, goal changes
+POST http://localhost:3000/students/demo/updates
+Content-Type: application/json
+
+{
+  "note": "I am learning PostgreSQL and Docker. I no longer want a remote backend internship, I want a backend role in Dhaka."
+}
+
+### 5. Invalid input: empty note (400, helpful error, no crash)
+POST http://localhost:3000/students/demo/updates
+Content-Type: application/json
+
+{
+  "note": "   "
+}
+
+### 6. Unknown student (404)
+GET http://localhost:3000/students/nobody/profile
