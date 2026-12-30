@@ -64,3 +64,4 @@ cannot apply twice. Before real students use it, the skipped pieces stop
 being optional: authentication (right now anyone who knows a student id
 can read that profile), rate limiting, and not sending personal details
 to an AI provider without thinking about privacy first.
+
